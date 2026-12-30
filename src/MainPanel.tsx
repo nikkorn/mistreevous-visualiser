@@ -51,27 +51,32 @@ export type MainPanelProps = {
 
     // An effect to call 'fit' on our canvas under certain conditions.
     useEffect(() => {
+        // We can't fit until the canvas has initialised, so leave the fit flags as they are until then.
+        if (!canvasInstance) {
+            return;
+        }
+
         const doNodesExist = elements.nodes.length > 0;
 
         // If we ever go from having no layout to some layout we should call 'fit'.
         if (doNodesExist && isFitNeeded) {
-            canvasInstance?.fit();
+            canvasInstance.fit();
             setIsFitNeeded(false);
         } else if (!doNodesExist && !isFitNeeded) {
             setIsFitNeeded(true);
         }
 
         // If we swap layouts we should call 'fit'.
-        if (lastLayoutId != layoutId) {
-            canvasInstance?.fit();
+        if (lastLayoutId !== layoutId) {
+            canvasInstance.fit();
             setLastLayoutId(layoutId);
         }
-    });
+    }, [canvasInstance, elements.nodes.length, isFitNeeded, layoutId, lastLayoutId]);
 
     return (
         <div className="main-panel">
             <WorkflowCanvas
-                onInitalise={(instance) => setCanvasInstance(instance)}
+                onInitialise={(instance) => setCanvasInstance(instance)}
                 nodes={elements.nodes}
                 connectors={elements.edges}
                 nodeComponents={{
@@ -86,22 +91,22 @@ export type MainPanelProps = {
             />
             <div className="main-panel-fab-container">
                 {showPlayButton && (
-                    <Fab onClick={onPlayButtonClick} className="run-tree-fab main-panel-fab" size="medium" color="primary">
+                    <Fab aria-label="Play" onClick={onPlayButtonClick} className="run-tree-fab main-panel-fab" size="medium" color="primary">
                         <PlayArrow/>
                     </Fab>
                 )}
                  {showReplayButton && (
-                    <Fab onClick={onReplayButtonClick} className="run-tree-fab main-panel-fab" size="medium" color="primary">
+                    <Fab aria-label="Replay" onClick={onReplayButtonClick} className="run-tree-fab main-panel-fab" size="medium" color="primary">
                         <Repeat/>
                     </Fab>
                 )}
                 {showStopButton && (
-                    <Fab onClick={onStopButtonClick} className="run-tree-fab main-panel-fab" size="medium" color="primary">
+                    <Fab aria-label="Stop" onClick={onStopButtonClick} className="run-tree-fab main-panel-fab" size="medium" color="primary">
                         <Stop/>
                     </Fab>
                 )}
                 {!!elements.edges.length && !!elements.nodes.length && (
-                    <Fab onClick={() => canvasInstance?.fit()} className="run-tree-fab main-panel-fab" size="medium" color="primary">
+                    <Fab aria-label="Fit to screen" onClick={() => canvasInstance?.fit()} className="run-tree-fab main-panel-fab" size="medium" color="primary">
                         <FitScreen/>
                     </Fab>
                 )}

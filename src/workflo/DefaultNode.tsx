@@ -19,19 +19,7 @@ import { DefaultNodeCallbackTag } from './DefaultNodeCallbackTag';
 
 import './DefaultNode.css';
 
-export type DefaultNodeArgument = "string" | "number" | "boolean" | "null";
-
-export type Guard = {
-  condition: string;
-	args: DefaultNodeArgument[];
-	type: "while" | "until";
-};
-
-export type Callback = {
-  functionName: string;
-	args: DefaultNodeArgument[];
-	type: "entry" | "exit" | "step";
-};
+export type DefaultNodeArgument = string | number | boolean | null | undefined | { $: string };
 
 /**
  * The DefaultNode component props.
@@ -117,7 +105,8 @@ export const DefaultNode: React.FunctionComponent<DefaultNodeProps> = ({ id, cap
         return waitIcon;
 
       default:
-        throw new Error(`unknown type: ${type}`);
+        // Fall back to a generic icon so that an unknown node type doesn't crash the render.
+        return actionIcon;
     }
   };
 
@@ -141,7 +130,7 @@ export const DefaultNode: React.FunctionComponent<DefaultNodeProps> = ({ id, cap
       <div className={className}>
         <div className="default-node-main-container">
           <div className="default-node-icon-container">
-            <img className={`default-node-icon ${type}`} src={getIcon()} />
+            <img className={`default-node-icon ${type}`} src={getIcon()} alt={type} />
           </div>
           <div className="default-node-info-container">
             <div className="default-node-signature-container">
