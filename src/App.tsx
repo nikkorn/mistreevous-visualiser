@@ -23,6 +23,8 @@ import { DefinitionTab } from './DefinitionTab';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Example, Examples } from './Examples';
 import { ThemeMode } from './theme';
+import { TickLogPanel } from './TickLogPanel';
+import { getTickChanges, MAX_TICK_LOG_ENTRIES, NodeSnapshot, snapshotNodes, TickLogEntry } from './tickLog';
 
 export enum SidebarTab { Definition = 0, Board = 1 };
 
@@ -73,12 +75,21 @@ export type AppState = {
 	behaviourTreeExceptionMessage: string;
 	behaviourTreePlayInterval: ReturnType<typeof setInterval> | null;
 	canvasElements: CanvasElements;
+	tickLog: TickLogEntry[];
+	tickCount: number;
+	isTickLogOpen: boolean;
 }
 
 /**
  * The App component.
  */
 export class App extends React.Component<AppProps, AppState> {
+	/** The node states from after the last tick, used to work out what the next tick changed. */
+	private _lastNodeSnapshots: Map<string, NodeSnapshot> = new Map();
+
+	/** The number of ticks in the current run. */
+	private _tickCount: number = 0;
+
 	/**
 	 * Creates the App element.
 	 * @param props The control properties.
@@ -99,7 +110,10 @@ export class App extends React.Component<AppProps, AppState> {
 			behaviourTree: null,
 			behaviourTreeExceptionMessage: "",
 			behaviourTreePlayInterval: null,
-			canvasElements: { nodes: [], edges: [] }
+			canvasElements: { nodes: [], edges: [] },
+			tickLog: [],
+			tickCount: 0,
+			isTickLogOpen: false
 		};
 
 		this._onDefinitionChange = this._onDefinitionChange.bind(this);
@@ -184,6 +198,7 @@ export class App extends React.Component<AppProps, AppState> {
 					/>
 				)}
 				<main className="main-area">
+					<div className="main-area-canvas">
 					<ErrorBoundary resetKey={this.state.definition}>
 						<MainPanel
 							layoutId={this.state.layoutId}
@@ -202,6 +217,17 @@ export class App extends React.Component<AppProps, AppState> {
 								<ViewSidebarOutlined fontSize="small" />
 							</IconButton>
 						</Tooltip>
+					)}
+					</div>
+					{!!this.state.behaviourTree && (
+						<TickLogPanel
+							entries={this.state.tickLog}
+							tickCount={this.state.tickCount}
+							isOpen={this.state.isTickLogOpen}
+							isRunning={!!this.state.behaviourTreePlayInterval}
+							onToggleOpen={() => this.setState((state) => ({ isTickLogOpen: !state.isTickLogOpen }))}
+							onClear={() => this.setState({ tickLog: [] })}
+						/>
 					)}
 					<ToastContainer theme={themeMode} position="bottom-right" />
 				</main>
@@ -362,8 +388,13 @@ export class App extends React.Component<AppProps, AppState> {
 			agentExceptionMessage,
 			behaviourTreeExceptionMessage,
 			canvasElements,
-			behaviourTree
+			behaviourTree,
+			tickLog: [],
+			tickCount: 0
 		} as AppState);
+
+		this._tickCount = 0;
+		this._lastNodeSnapshots = new Map();
 	}
 
 	/**
@@ -481,8 +512,19 @@ export class App extends React.Component<AppProps, AppState> {
 		// Reset the tree.
 		behaviourTree.reset();
 
+		// Start a fresh log, using the reset tree as the baseline that the first tick is compared against.
+		this._tickCount = 0;
+		this._lastNodeSnapshots = snapshotNodes(behaviourTree.getTreeNodeDetails());
+
+		/** Adds an entry to the log, dropping the oldest ones if there are too many. */
+		const appendLogEntry = (entry: TickLogEntry) => this.setState((state) => ({
+			tickLog: [...state.tickLog, entry].slice(-MAX_TICK_LOG_ENTRIES)
+		}));
+
 		// Create an interval to step the tree until it is finished.
 		const playInterval = setInterval(() => {
+			const tick = ++this._tickCount;
+
 			// Step the behaviour tree, if anything goes wrong we will stop the tree playback.
 			try {
 				behaviourTree.step();
@@ -494,8 +536,11 @@ export class App extends React.Component<AppProps, AppState> {
 
 				this.setState({
 					behaviourTreePlayInterval: null,
+					tickCount: tick,
 					canvasElements: this._createCanvasElements(behaviourTree.getTreeNodeDetails())
 				});
+
+				appendLogEntry({ tick, changes: [], error: `${exception}` });
 
 				// Notify the user of the exception via a toast.
 				toast.error(`${exception}`);
@@ -510,13 +555,30 @@ export class App extends React.Component<AppProps, AppState> {
 				clearInterval(playInterval);
 			}
 
+			const treeNodeDetails = behaviourTree.getTreeNodeDetails();
+
+			// Work out what this tick changed. Ticks that changed nothing (e.g. a long running action) aren't logged.
+			const nodeSnapshots = snapshotNodes(treeNodeDetails);
+			const changes = getTickChanges(this._lastNodeSnapshots, nodeSnapshots);
+
+			this._lastNodeSnapshots = nodeSnapshots;
+
+			if (changes.length > 0) {
+				appendLogEntry({ tick, changes });
+			}
+
 			this.setState({
 				behaviourTreePlayInterval: isFinished ? null : playInterval,
-				canvasElements: this._createCanvasElements(behaviourTree.getTreeNodeDetails())
+				tickCount: tick,
+				canvasElements: this._createCanvasElements(treeNodeDetails)
 			});
 		}, 100);
 
-		this.setState({ behaviourTreePlayInterval: playInterval });
+		this.setState({
+			behaviourTreePlayInterval: playInterval,
+			tickLog: [],
+			tickCount: 0
+		});
 	}
 
 	private _onStopButtonPressed(): void {

@@ -120,8 +120,17 @@ body.is-resizing-sidebar .sidebar-resizer {
 .main-area {
   position: relative;
   display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
+}
+
+/* The canvas takes whatever height the tick log leaves. */
+.main-area-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 /* On narrow screens the sidebar goes above the canvas. */

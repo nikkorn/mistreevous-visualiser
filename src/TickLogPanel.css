@@ -1,0 +1,133 @@
+.tick-log {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--border);
+}
+
+.tick-log.open {
+    height: 240px;
+}
+
+.tick-log-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 8px 0 4px;
+}
+
+.tick-log-title {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 8px 4px 4px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tick-log-title:hover,
+.tick-log-title:focus-visible {
+    background-color: var(--pill-bg);
+    outline: none;
+}
+
+/* Pushes the clear button to the right whether or not the counter is showing. */
+.tick-log-spacer {
+    flex: 1 1 auto;
+}
+
+.tick-log-counter {
+    padding: 1px 8px;
+    border-radius: 10px;
+    background-color: var(--pill-bg);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.tick-log-counter.running {
+    background-color: color-mix(in srgb, var(--state-running) 18%, transparent);
+    color: var(--state-running);
+}
+
+.tick-log-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    border-top: 1px solid var(--border);
+    font-family: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+}
+
+.tick-log-empty {
+    margin: 0;
+    padding: 14px 16px;
+    color: var(--text-muted);
+    font-family: inherit;
+}
+
+.tick-log-entry {
+    display: flex;
+    gap: 12px;
+    padding: 5px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.tick-log-entry-tick {
+    flex: 0 0 44px;
+    color: var(--text-muted);
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tick-log-entry-changes {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.tick-log-change {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    line-height: 1.6;
+}
+
+.tick-log-change-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tick-log-change-states {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.tick-log-arrow {
+    margin: 0 6px;
+    color: var(--text-muted);
+}
+
+.tick-log-state.ready { color: var(--text-muted); }
+.tick-log-state.running { color: var(--state-running); }
+.tick-log-state.succeeded { color: var(--state-succeeded); }
+.tick-log-state.failed { color: var(--state-failed); }
+
+.tick-log-error {
+    color: var(--state-failed);
+    font-weight: 600;
+    line-height: 1.6;
+    word-break: break-word;
+}
