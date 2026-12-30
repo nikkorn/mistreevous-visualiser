@@ -1,5 +1,7 @@
 import { NodeDetails, State } from "mistreevous";
 
+import type { DefaultNodeArgument } from "./workflo/DefaultNode";
+
 /** The short name of a node state, as shown in the log. */
 export type StateName = "ready" | "running" | "succeeded" | "failed";
 
@@ -8,7 +10,8 @@ export type StateName = "ready" | "running" | "succeeded" | "failed";
  */
 export type NodeSnapshot = {
     id: string;
-    label: string;
+    name: string;
+    args: DefaultNodeArgument[];
     type: string;
     depth: number;
     state: State;
@@ -19,7 +22,8 @@ export type NodeSnapshot = {
  */
 export type TickChange = {
     id: string;
-    label: string;
+    name: string;
+    args: DefaultNodeArgument[];
     type: string;
     depth: number;
     from: StateName;
@@ -63,21 +67,6 @@ export function getStateName(state: State): StateName {
 }
 
 /**
- * Formats a node argument the way it is written in a definition.
- */
-function formatArgument(arg: unknown): string {
-    if (typeof arg === "string") {
-        return `"${arg}"`;
-    }
-
-    if (arg && typeof arg === "object" && Object.keys(arg).length === 1 && "$" in arg) {
-        return String((arg as { $: unknown }).$);
-    }
-
-    return JSON.stringify(arg) ?? String(arg);
-}
-
-/**
  * Takes a snapshot of the state of every node in the tree, keyed on node id and in tree order.
  * @param root The details of the root node of the tree.
  */
@@ -85,11 +74,10 @@ export function snapshotNodes(root: NodeDetails): Map<string, NodeSnapshot> {
     const snapshots = new Map<string, NodeSnapshot>();
 
     const visit = (node: NodeDetails, depth: number) => {
-        const args = (node.args ?? []).map(formatArgument);
-
         snapshots.set(node.id, {
             id: node.id,
-            label: [node.name, ...args].join(" "),
+            name: node.name,
+            args: (node.args ?? []) as DefaultNodeArgument[],
             type: node.type,
             depth,
             state: node.state
@@ -121,7 +109,8 @@ export function getTickChanges(previous: Map<string, NodeSnapshot>, next: Map<st
 
         changes.push({
             id,
-            label: snapshot.label,
+            name: snapshot.name,
+            args: snapshot.args,
             type: snapshot.type,
             depth: snapshot.depth,
             from: before ? getStateName(before.state) : "ready",

@@ -1,4 +1,5 @@
 .tick-log {
+    position: relative;
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
@@ -6,8 +7,27 @@
     border-top: 1px solid var(--border);
 }
 
-.tick-log.open {
-    height: 240px;
+/* The height of an open panel is set inline, because the user can change it. */
+
+/* A thin strip along the top edge that can be dragged. It reaches a little above the panel so it is easier to grab. */
+.tick-log-resizer {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    height: 8px;
+    cursor: row-resize;
+    touch-action: none;
+    background-color: transparent;
+    transition: background-color 0.15s;
+}
+
+.tick-log-resizer:hover,
+.tick-log-resizer:focus-visible,
+.tick-log-resizer:active {
+    background-color: var(--accent);
+    outline: none;
 }
 
 .tick-log-header {
@@ -105,9 +125,27 @@
 }
 
 .tick-log-change-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.tick-log-change-name {
+    font-weight: 600;
+}
+
+/* Argument pills are shared with the node view, so tighten them up a little to suit the denser log. */
+.tick-log-change-label .default-node-argument {
+    margin: 0;
+    padding: 0px 6px;
+    line-height: 1.5;
+}
+
+.tick-log-change-label p {
+    margin: 0;
 }
 
 .tick-log-change-states {
