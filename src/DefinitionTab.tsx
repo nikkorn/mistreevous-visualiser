@@ -2,15 +2,16 @@ import AceEditor from "react-ace";
 
 import "ace-builds/src-noconflict/mode-json";
 import "ace-builds/src-noconflict/theme-sqlserver";
+import "ace-builds/src-noconflict/theme-tomorrow_night";
 import "./mode-mdsl";
 
 import Alert from "@mui/material/Alert/Alert";
-import Typography from "@mui/material/Typography/Typography";
-import { Chip, Divider } from "@mui/material";
+import Chip from "@mui/material/Chip";
 
 import { DefinitionType } from "./App";
 import { ExamplesMenu } from "./ExamplesMenu";
 import { Example } from "./Examples";
+import { ThemeMode } from "./theme";
 
 import './DefinitionTab.css';
 
@@ -32,35 +33,36 @@ export type DefinitionTabProps = {
     onExampleSelected(example: Example): void;
 
     onConvertButtonPress(): void;
+
+    themeMode: ThemeMode;
 }
 
 /**
  * The DefinitionTab component.
  */
- export const DefinitionTab: React.FunctionComponent<DefinitionTabProps> = ({ definition, definitionType, onChange, errorMessage, readOnly, onExampleSelected, onConvertButtonPress }) => {
+ export const DefinitionTab: React.FunctionComponent<DefinitionTabProps> = ({ definition, definitionType, onChange, errorMessage, readOnly, onExampleSelected, onConvertButtonPress, themeMode }) => {
     return (
         <div className="sidebar-tab definition-tab">
-            <div className="definition-tab-header">
-                <Typography className="sidebar-tab-title" variant="overline">Definition</Typography>
+            <div className="definition-tab-toolbar">
                 <ExamplesMenu onExampleSelected={onExampleSelected} />
-                <div className="definition-tab-header-chip-container">
-                    {definitionType === DefinitionType.MDSL && <Chip className="definition-tab-header-chip" label="MDSL" size="small"/>}
-                    {definitionType === DefinitionType.JSON && <Chip className="definition-tab-header-chip" label="JSON" size="small"/>}
-                    {definitionType === DefinitionType.MDSL && !readOnly && <Chip className="definition-tab-header-chip" variant="outlined" label="To JSON" size="small" onClick={() => onConvertButtonPress()}/>}
+                <div className="definition-tab-toolbar-chips">
+                    {definitionType === DefinitionType.MDSL && <Chip label="MDSL" size="small" />}
+                    {definitionType === DefinitionType.JSON && <Chip label="JSON" size="small" />}
+                    {definitionType === DefinitionType.MDSL && !readOnly && <Chip variant="outlined" label="Convert to JSON" size="small" clickable onClick={() => onConvertButtonPress()} />}
                 </div>
             </div>
-            <Divider/>
             <AceEditor
-                className="definition-tab-ace-editor"
+                className="sidebar-tab-editor"
                 value={definition}
                 onChange={(value) => onChange(value)}
                 readOnly={readOnly}
-				width="100%"
-                height="inherit"
-				mode={definitionType === DefinitionType.JSON ? "json" : "mdsl"}
-                theme="sqlserver"
-                setOptions={{ useWorker: false }}
-			/>
+                width="100%"
+                height="100%"
+                fontSize={13}
+                mode={definitionType === DefinitionType.JSON ? "json" : "mdsl"}
+                theme={themeMode === "dark" ? "tomorrow_night" : "sqlserver"}
+                setOptions={{ useWorker: false, showPrintMargin: false }}
+            />
             {errorMessage && <Alert className="sidebar-tab-alert" severity="error">{errorMessage}</Alert>}
         </div>
     );

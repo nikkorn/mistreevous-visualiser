@@ -1,6 +1,12 @@
 .workflow-canvas-wrapper {
+    position: relative;
     width: 100%;
     height: 100%;
+    cursor: grab;
+}
+
+.workflow-canvas-wrapper:active {
+    cursor: grabbing;
 }
 
 .workflow-canvas {
@@ -17,7 +23,11 @@
     height: 100%;
     top: 0;
     left: 0;
-    background-color: rgb(238, 238, 238);
+    background-color: var(--bg-canvas);
+}
+
+.workflow-canvas-background-dot {
+    fill: var(--canvas-dot);
 }
 
 .workflow-canvas-elements-box {
@@ -43,7 +53,7 @@
     align-content: stretch;
     align-items: center;
     flex-direction: row;
-    margin: 5px 0px;
+    margin: 6px 0px;
 }
 
 .workflow-canvas-node-connector-svg-wrapper {
@@ -56,6 +66,7 @@
     position: absolute;
     width: 100%;
     height: 100%;
+    overflow: visible;
 }
 
 .workflow-canvas-node-children-container {
@@ -63,4 +74,42 @@
     align-items: stretch;
     flex-direction: column;
     margin: 3px 0px;
+}
+
+.workflow-canvas-minimap {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    cursor: default;
+}
+
+.workflow-canvas-zoom-controls {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 4px;
+    background-color: var(--overlay-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(6px);
+}
+
+.workflow-canvas-zoom-level {
+    min-width: 42px;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    user-select: none;
+}
+
+.workflow-canvas-zoom-divider {
+    align-self: stretch;
+    width: 1px;
+    margin: 4px 4px;
+    background-color: var(--border);
 }

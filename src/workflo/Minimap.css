@@ -1,0 +1,31 @@
+.minimap {
+    display: block;
+    cursor: pointer;
+    touch-action: none;
+    background-color: var(--overlay-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-md);
+}
+
+.minimap-node {
+    fill: var(--node-border);
+}
+
+.minimap-node.running {
+    fill: var(--state-running);
+}
+
+.minimap-node.succeeded {
+    fill: var(--state-succeeded);
+}
+
+.minimap-node.failed {
+    fill: var(--state-failed);
+}
+
+.minimap-viewport {
+    fill: color-mix(in srgb, var(--accent) 14%, transparent);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+}

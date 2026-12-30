@@ -4,8 +4,6 @@ import { Node } from './Node';
 
 import { NodeType, ChildNode } from "./workflo";
 
-import './NodeContainer.css';
-
 /**
  * The NodeContainer component props.
  */

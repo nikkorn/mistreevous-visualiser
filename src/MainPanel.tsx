@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 
+import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 import Repeat from '@mui/icons-material/Repeat';
 import Stop from "@mui/icons-material/Stop";
-import FitScreen from "@mui/icons-material/FitScreen";
-import Fab from "@mui/material/Fab/Fab";
+import Button from "@mui/material/Button";
+import Tooltip from "@mui/material/Tooltip";
 
 import { ActiveConnector } from "./workflo/ActiveConnector";
 import { SucceededConnector } from "./workflo/SucceededConnector";
@@ -73,6 +74,9 @@ export type MainPanelProps = {
         }
     }, [canvasInstance, elements.nodes.length, isFitNeeded, layoutId, lastLayoutId]);
 
+    const hasTree = elements.nodes.length > 0;
+    const hasPlaybackControls = showPlayButton || showReplayButton || showStopButton;
+
     return (
         <div className="main-panel">
             <WorkflowCanvas
@@ -89,28 +93,32 @@ export type MainPanelProps = {
                     "failed": FailedConnector
                 }}
             />
-            <div className="main-panel-fab-container">
-                {showPlayButton && (
-                    <Fab aria-label="Play" onClick={onPlayButtonClick} className="run-tree-fab main-panel-fab" size="medium" color="primary">
-                        <PlayArrow/>
-                    </Fab>
-                )}
-                 {showReplayButton && (
-                    <Fab aria-label="Replay" onClick={onReplayButtonClick} className="run-tree-fab main-panel-fab" size="medium" color="primary">
-                        <Repeat/>
-                    </Fab>
-                )}
-                {showStopButton && (
-                    <Fab aria-label="Stop" onClick={onStopButtonClick} className="run-tree-fab main-panel-fab" size="medium" color="primary">
-                        <Stop/>
-                    </Fab>
-                )}
-                {!!elements.edges.length && !!elements.nodes.length && (
-                    <Fab aria-label="Fit to screen" onClick={() => canvasInstance?.fit()} className="run-tree-fab main-panel-fab" size="medium" color="primary">
-                        <FitScreen/>
-                    </Fab>
-                )}
-            </div>
+            {!hasTree && (
+                <div className="main-panel-empty-state">
+                    <AccountTreeOutlined className="main-panel-empty-state-icon" />
+                    <p className="main-panel-empty-state-title">No tree to show yet</p>
+                    <p className="main-panel-empty-state-text">Write a definition in the sidebar, or pick an example from the menu next to the Definition tab.</p>
+                </div>
+            )}
+            {hasPlaybackControls && (
+                <div className="main-panel-toolbar" onMouseDown={(event) => event.stopPropagation()}>
+                    {showPlayButton && (
+                        <Tooltip title="Run the tree">
+                            <Button className="main-panel-toolbar-button" variant="contained" startIcon={<PlayArrow />} onClick={onPlayButtonClick}>Run</Button>
+                        </Tooltip>
+                    )}
+                    {showReplayButton && (
+                        <Tooltip title="Restart from the beginning">
+                            <Button className="main-panel-toolbar-button" variant="outlined" startIcon={<Repeat />} onClick={onReplayButtonClick}>Restart</Button>
+                        </Tooltip>
+                    )}
+                    {showStopButton && (
+                        <Tooltip title="Stop and reset the tree">
+                            <Button className="main-panel-toolbar-button" variant="contained" color="error" startIcon={<Stop />} onClick={onStopButtonClick}>Stop</Button>
+                        </Tooltip>
+                    )}
+                </div>
+            )}
         </div>
     );
   }

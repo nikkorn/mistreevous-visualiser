@@ -1,13 +1,11 @@
 import * as React from 'react';
 
-import MenuIcon from "mdi-material-ui/Menu";
-
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import Button from '@mui/material/Button';
+import Divider from '@mui/material/Divider/Divider';
+import ListSubheader from '@mui/material/ListSubheader';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import IconButton from '@mui/material/IconButton/IconButton';
-import MenuList from '@mui/material/MenuList/MenuList';
-import Divider from '@mui/material/Divider/Divider';
-import Typography from '@mui/material/Typography/Typography';
 
 import { Example, ExampleCategory, Examples } from './Examples';
 
@@ -15,10 +13,19 @@ export type ExamplesMenuProps = {
     onExampleSelected(example: Example): void;
 };
 
+/** The categories to show in the menu, in order. */
+const CATEGORIES: { category: ExampleCategory, title: string | null }[] = [
+    { category: "advanced", title: null },
+    { category: "leaf", title: "Leaves" },
+    { category: "composite", title: "Composites" },
+    { category: "decorator", title: "Decorators" },
+    { category: "misc", title: "Misc" }
+];
+
 export const ExamplesMenu: React.FunctionComponent<ExamplesMenuProps> = ({ onExampleSelected }) => {
     const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
-    const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => setAnchorEl(event.currentTarget);;
+    const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => setAnchorEl(event.currentTarget);
     const handleClose = () => setAnchorEl(null);
 
     const onExampleClick = (example: Example) => {
@@ -26,46 +33,34 @@ export const ExamplesMenu: React.FunctionComponent<ExamplesMenuProps> = ({ onExa
         onExampleSelected(example);
     };
 
-    const getExampleListItemsForCategory = (category: ExampleCategory) => Examples
-        .filter((example) => example.category === category)
-        .map((example, index) => <MenuItem key={index} dense style={{ padding: "0px 16px"}} onClick={() => onExampleClick(example)}>{example.caption}</MenuItem>)
-
     return (
         <div className="examples-menu">
-            <IconButton 
+            <Button
                 size="small"
-                edge="start"
                 color="inherit"
+                endIcon={<ExpandMore fontSize="small" />}
+                aria-haspopup="menu"
+                aria-expanded={open}
                 onClick={handleClick}>
-                <MenuIcon fontSize='small'/>
-            </IconButton>
+                Examples
+            </Button>
             <Menu
                 anchorEl={anchorEl}
                 open={open}
-                onClose={handleClose}>
-                <MenuList dense style={{ padding: "0px"}}>
-                    {getExampleListItemsForCategory("advanced")}
-                </MenuList>
-                <Divider/>
-                <Typography style={{ marginLeft: "5px"}} variant="caption">{"Leaves"}</Typography>
-                <MenuList dense style={{ padding: "0px"}}>
-                    {getExampleListItemsForCategory("leaf")}
-                </MenuList>
-                <Divider/>
-                <Typography style={{ marginLeft: "5px"}} variant="caption">{"Composites"}</Typography>
-                <MenuList dense style={{ padding: "0px"}}>
-                    {getExampleListItemsForCategory("composite")}
-                </MenuList>
-                <Divider/>
-                <Typography style={{ marginLeft: "5px"}} variant="caption">{"Decorators"}</Typography>
-                <MenuList dense style={{ padding: "0px"}}>
-                    {getExampleListItemsForCategory("decorator")}
-                </MenuList>
-                <Divider/>
-                <Typography style={{ marginLeft: "5px"}} variant="caption">{"Misc"}</Typography>
-                <MenuList dense style={{ padding: "0px"}}>
-                    {getExampleListItemsForCategory("misc")}
-                </MenuList>
+                onClose={handleClose}
+                PaperProps={{ style: { maxHeight: "70vh" } }}>
+                {CATEGORIES.flatMap(({ category, title }, categoryIndex) => {
+                    const examples = Examples.filter((example) => example.category === category);
+
+                    // Menu children must be direct elements (not fragments) for keyboard navigation to work.
+                    return [
+                        ...(categoryIndex > 0 ? [<Divider key={`${category}-divider`} />] : []),
+                        ...(title ? [<ListSubheader key={`${category}-title`} disableSticky style={{ lineHeight: "28px", background: "transparent" }}>{title}</ListSubheader>] : []),
+                        ...examples.map((example) => (
+                            <MenuItem key={example.name} dense onClick={() => onExampleClick(example)}>{example.caption}</MenuItem>
+                        ))
+                    ];
+                })}
             </Menu>
         </div>
     );

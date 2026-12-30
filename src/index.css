@@ -1,13 +1,99 @@
+/* Theme variables. The MUI theme in theme.ts uses matching colours. */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-app: #f4f5f7;
+  --bg-surface: #ffffff;
+  --bg-canvas: #f1f3f6;
+  --canvas-dot: #c3c8d1;
+  --border: #e3e6ec;
+  --text: #1f2430;
+  --text-muted: #6b7280;
+  --accent: #3b82f6;
+  --overlay-bg: rgba(255, 255, 255, 0.92);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06), 0 2px 8px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 16px rgba(16, 24, 40, 0.12);
+
+  --node-bg: #ffffff;
+  --node-border: #d5d9e1;
+  --node-succeeded-bg: #ecfdf3;
+  --node-failed-bg: #fef2f2;
+  --pill-bg: #eef0f4;
+  --connector: #b3bac6;
+
+  --state-running: #3b82f6;
+  --state-succeeded: #22c55e;
+  --state-failed: #ef4444;
+
+  --arg-string: #c2188a;
+  --arg-number: #0f9f7a;
+  --arg-boolean: #7c3aed;
+  --arg-null: #64748b;
+  --arg-reference: #0284c7;
+  --arg-unknown: #dc2626;
+
+  --guard: #be2f5f;
+  --callback: #4650d6;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-app: #131416;
+  --bg-surface: #1d1f21;
+  --bg-canvas: #17181b;
+  --canvas-dot: #33363d;
+  --border: #2c2f36;
+  --text: #e6e8ee;
+  --text-muted: #9097a5;
+  --accent: #5b9bff;
+  --overlay-bg: rgba(29, 31, 33, 0.92);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
+
+  --node-bg: #23262b;
+  --node-border: #383c45;
+  --node-succeeded-bg: #14301f;
+  --node-failed-bg: #3a1a1c;
+  --pill-bg: #2f333a;
+  --connector: #4b515c;
+
+  --state-running: #5b9bff;
+  --state-succeeded: #34d399;
+  --state-failed: #f87171;
+
+  --arg-string: #f472b6;
+  --arg-number: #34d399;
+  --arg-boolean: #a78bfa;
+  --arg-null: #94a3b8;
+  --arg-reference: #38bdf8;
+  --arg-unknown: #f87171;
+
+  --guard: #e0527f;
+  --callback: #7c86f5;
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+  font-family: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Monaco, Consolas, 'Courier New',
     monospace;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

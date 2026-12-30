@@ -1,0 +1,30 @@
+.connector-path {
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.2s;
+}
+
+.connector-path.default {
+    stroke: var(--connector);
+}
+
+.connector-path.active {
+    stroke: var(--state-running);
+    stroke-dasharray: 8 5;
+    animation: connector-dash 50s linear infinite;
+}
+
+.connector-path.succeeded {
+    stroke: var(--state-succeeded);
+}
+
+.connector-path.failed {
+    stroke: var(--state-failed);
+}
+
+@keyframes connector-dash {
+    to {
+        stroke-dashoffset: -1000;
+    }
+}

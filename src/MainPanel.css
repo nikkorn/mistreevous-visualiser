@@ -2,16 +2,57 @@
     position: relative;
     width: 100%;
     height: 100%;
-    font-family: "Consolas";
 }
 
-.main-panel-fab-container {
+.main-panel-toolbar {
     position: absolute;
-    bottom: 0px;
-    left: 0px;
-    margin: 15px;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    background-color: var(--overlay-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(6px);
 }
 
-.main-panel-fab-container > .main-panel-fab {
-    margin-right: 15px;
+.main-panel-toolbar-button {
+    min-width: 96px;
+}
+
+.main-panel-empty-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.main-panel-empty-state-icon {
+    font-size: 56px !important;
+    margin-bottom: 8px;
+    opacity: 0.6;
+}
+
+.main-panel-empty-state-title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.main-panel-empty-state-text {
+    max-width: 340px;
+    margin: 6px 0 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
 }

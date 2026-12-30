@@ -1,13 +1,24 @@
 import React from 'react';
 
+import Add from '@mui/icons-material/Add';
+import FitScreen from '@mui/icons-material/FitScreen';
+import MapOutlined from '@mui/icons-material/MapOutlined';
+import Remove from '@mui/icons-material/Remove';
+import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+
+import { Minimap, MinimapNode } from './Minimap';
 import { NodeContainer } from './NodeContainer';
 import { ConnectorType, NodeType, NodeWithChildren } from './workflo';
 
 import './WorkflowCanvas.css';
 
-const MIN_SCALE = 0.5;
+const MIN_SCALE = 0.25;
 const MAX_SCALE = 2;
 const ZOOM_SENSITIVITY = 0.001;
+
+/** The multiplier applied to the scale by the zoom in and zoom out buttons. */
+const BUTTON_ZOOM_FACTOR = 1.25;
 
 export type WorkflowCanvasInstance = {
 	fit(): void;
@@ -32,6 +43,9 @@ export type WorkflowCanvasState = {
 	translateX: number;
 	translateY: number;
 	scale: number;
+	viewSize: { width: number, height: number };
+	minimapNodes: MinimapNode[];
+	isMinimapVisible: boolean;
 }
 
 /**
@@ -44,8 +58,14 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 	/** A reference to root nodes container. */
 	private readonly _rootNodesContainerRef: React.RefObject<HTMLDivElement>;
 
+	/** A reference to the (translated and scaled) elements box. */
+	private readonly _elementsBoxRef: React.RefObject<HTMLDivElement>;
+
 	/** The last canvas drag position. */
 	private _lastCanvasDragPosition: { x: number, y: number } | null = null;
+
+	/** The observer that tracks the size of the canvas wrapper. */
+	private _resizeObserver: ResizeObserver | null = null;
 
 	/**
      * Creates the WorkflowCanvas element.
@@ -56,12 +76,16 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 
 		this._canvasWrapperRef = React.createRef();
 		this._rootNodesContainerRef = React.createRef();
+		this._elementsBoxRef = React.createRef();
 
         // Set the initial state for the component.
         this.state = {
 			translateX: 0,
 			translateY: 0,
-			scale: 1
+			scale: 1,
+			viewSize: { width: 0, height: 0 },
+			minimapNodes: [],
+			isMinimapVisible: true
         };
 
 		this._onWheel = this._onWheel.bind(this);
@@ -83,11 +107,11 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 				<div className="workflow-canvas">
 					<svg className="workflow-canvas-background-svg">
 						<pattern id="canvas-pattern-background" x={this.state.translateX} y={this.state.translateY} width={20 * this.state.scale} height={20 * this.state.scale} patternUnits="userSpaceOnUse">
-							<circle cx="0.5" cy="0.5" r="0.5" fill="#949494"></circle>
+							<circle className="workflow-canvas-background-dot" cx="0.5" cy="0.5" r="0.75"></circle>
 						</pattern>
 						<rect x="0" y="0" width="100%" height="100%" fill="url(#canvas-pattern-background)"></rect>
 					</svg>
-					<div className="workflow-canvas-elements-box" style={{ transformOrigin: "0 0", transform: `translate(${this.state.translateX}px, ${this.state.translateY}px) translateZ(1px) scale(${this.state.scale})` }}>
+					<div ref={this._elementsBoxRef} className="workflow-canvas-elements-box" style={{ transformOrigin: "0 0", transform: `translate(${this.state.translateX}px, ${this.state.translateY}px) translateZ(1px) scale(${this.state.scale})` }}>
 						<div ref={this._rootNodesContainerRef} className="workflow-canvas-root-nodes-container">
 							{nestedRootNodes.map((rootNode) =>
 								<NodeContainer
@@ -101,6 +125,42 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 						</div>
 					</div>
 				</div>
+				{this._renderOverlay()}
+			</div>
+		);
+	}
+
+	/**
+	 * Renders the zoom controls and the minimap on top of the canvas.
+	 */
+	private _renderOverlay(): React.ReactNode {
+		const { scale, viewSize, minimapNodes, isMinimapVisible, translateX, translateY } = this.state;
+
+		const viewport = {
+			x: -translateX / scale,
+			y: -translateY / scale,
+			width: viewSize.width / scale,
+			height: viewSize.height / scale
+		};
+
+		return (
+			// Stop mouse events from here reaching the canvas, otherwise pressing a button would start a drag.
+			<div className="workflow-canvas-overlay" onMouseDown={(event) => event.stopPropagation()}>
+				{isMinimapVisible && minimapNodes.length > 0 && (
+					<div className="workflow-canvas-minimap">
+						<Minimap nodes={minimapNodes} viewport={viewport} onNavigate={(x, y) => this._centreOn(x, y)} />
+					</div>
+				)}
+				<div className="workflow-canvas-zoom-controls">
+					<Tooltip title="Zoom out"><IconButton size="small" aria-label="Zoom out" onClick={() => this._zoomBy(1 / BUTTON_ZOOM_FACTOR)}><Remove fontSize="small" /></IconButton></Tooltip>
+					<span className="workflow-canvas-zoom-level">{Math.round(scale * 100)}%</span>
+					<Tooltip title="Zoom in"><IconButton size="small" aria-label="Zoom in" onClick={() => this._zoomBy(BUTTON_ZOOM_FACTOR)}><Add fontSize="small" /></IconButton></Tooltip>
+					<span className="workflow-canvas-zoom-divider" />
+					<Tooltip title="Fit to screen"><IconButton size="small" aria-label="Fit to screen" onClick={() => this._fit()}><FitScreen fontSize="small" /></IconButton></Tooltip>
+					<Tooltip title={isMinimapVisible ? "Hide overview" : "Show overview"}>
+						<IconButton size="small" aria-label="Toggle overview" color={isMinimapVisible ? "primary" : "default"} onClick={() => this.setState((state) => ({ isMinimapVisible: !state.isMinimapVisible }))}><MapOutlined fontSize="small" /></IconButton>
+					</Tooltip>
+				</div>
 			</div>
 		);
 	}
@@ -110,6 +170,14 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 		this._canvasWrapperRef.current?.addEventListener("wheel", this._onWheel, { passive: false });
 		window.addEventListener("mouseup", this._onWindowMouseUp);
 
+		if (this._canvasWrapperRef.current && typeof ResizeObserver !== "undefined") {
+			this._resizeObserver = new ResizeObserver(() => this._measureView());
+			this._resizeObserver.observe(this._canvasWrapperRef.current);
+		}
+
+		this._measureView();
+		this._measureNodes();
+
 		this.props.onInitialise?.(this._getInstanceObject());
 		this.props.onUpdate?.();
 	}
@@ -117,10 +185,110 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 	public componentWillUnmount(): void {
 		this._canvasWrapperRef.current?.removeEventListener("wheel", this._onWheel);
 		window.removeEventListener("mouseup", this._onWindowMouseUp);
+		this._resizeObserver?.disconnect();
 	}
 
 	public componentDidUpdate(): void {
+		this._measureNodes();
 		this.props.onUpdate?.();
+	}
+
+	/**
+	 * Records the size of the visible part of the canvas.
+	 */
+	private _measureView(): void {
+		const wrapper = this._canvasWrapperRef.current;
+
+		if (!wrapper) {
+			return;
+		}
+
+		const { width, height } = this.state.viewSize;
+
+		if (width !== wrapper.offsetWidth || height !== wrapper.offsetHeight) {
+			this.setState({ viewSize: { width: wrapper.offsetWidth, height: wrapper.offsetHeight } });
+		}
+	}
+
+	/**
+	 * Records the position, size and state of every node, in canvas coordinates, for the minimap.
+	 * This is read from the DOM so that the canvas doesn't need to know anything about how nodes are drawn.
+	 */
+	private _measureNodes(): void {
+		const box = this._elementsBoxRef.current;
+
+		if (!box) {
+			return;
+		}
+
+		const boxBounds = box.getBoundingClientRect();
+		const scale = this.state.scale;
+
+		const nodes: MinimapNode[] = Array.from(box.querySelectorAll<HTMLElement>(".workflow-canvas-node")).map((element) => {
+			const bounds = element.getBoundingClientRect();
+			const classes = element.firstElementChild?.classList;
+
+			let state: MinimapNode["state"] = "ready";
+
+			if (classes?.contains("running")) {
+				state = "running";
+			} else if (classes?.contains("succeeded")) {
+				state = "succeeded";
+			} else if (classes?.contains("failed")) {
+				state = "failed";
+			}
+
+			return {
+				x: Math.round((bounds.left - boxBounds.left) / scale),
+				y: Math.round((bounds.top - boxBounds.top) / scale),
+				width: Math.round(bounds.width / scale),
+				height: Math.round(bounds.height / scale),
+				state
+			};
+		});
+
+		// Only update state when something changed, otherwise measuring after every update would loop forever.
+		if (JSON.stringify(nodes) !== JSON.stringify(this.state.minimapNodes)) {
+			this.setState({ minimapNodes: nodes });
+		}
+	}
+
+	/**
+	 * Moves the view so that the given canvas coordinates are in the centre of it.
+	 */
+	private _centreOn(x: number, y: number): void {
+		this.setState((state) => ({
+			translateX: state.viewSize.width / 2 - x * state.scale,
+			translateY: state.viewSize.height / 2 - y * state.scale
+		}));
+	}
+
+	/**
+	 * Zooms around a point in the view, keeping the canvas point under it fixed.
+	 */
+	private _zoomAround(pointX: number, pointY: number, zoomFactor: number): void {
+		this.setState((state) => {
+			const scale = Math.min(Math.max(state.scale * zoomFactor, MIN_SCALE), MAX_SCALE);
+
+			// The point on the canvas (in unscaled coordinates) that is currently under the point.
+			const canvasX = (pointX - state.translateX) / state.scale;
+			const canvasY = (pointY - state.translateY) / state.scale;
+
+			return {
+				scale,
+				translateX: pointX - canvasX * scale,
+				translateY: pointY - canvasY * scale
+			};
+		});
+	}
+
+	/**
+	 * Zooms around the centre of the view.
+	 */
+	private _zoomBy(zoomFactor: number): void {
+		const wrapper = this._canvasWrapperRef.current;
+
+		this._zoomAround((wrapper?.offsetWidth || 0) / 2, (wrapper?.offsetHeight || 0) / 2, zoomFactor);
 	}
 
 	/**
@@ -135,23 +303,7 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 			return;
 		}
 
-		const cursorX = event.clientX - bounds.left;
-		const cursorY = event.clientY - bounds.top;
-		const zoomFactor = Math.exp(-event.deltaY * ZOOM_SENSITIVITY);
-
-		this.setState((state) => {
-			const scale = Math.min(Math.max(state.scale * zoomFactor, MIN_SCALE), MAX_SCALE);
-
-			// The point on the canvas (in unscaled coordinates) that is currently under the cursor.
-			const canvasX = (cursorX - state.translateX) / state.scale;
-			const canvasY = (cursorY - state.translateY) / state.scale;
-
-			return {
-				scale,
-				translateX: cursorX - canvasX * scale,
-				translateY: cursorY - canvasY * scale
-			};
-		});
+		this._zoomAround(event.clientX - bounds.left, event.clientY - bounds.top, Math.exp(-event.deltaY * ZOOM_SENSITIVITY));
 	}
 
 	private _onCanvasMouseDown(event: React.MouseEvent): void {
@@ -187,10 +339,18 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 		const rootNodesContainerOffsetHeight = this._rootNodesContainerRef.current?.offsetHeight || 0;
 		const rootNodesContainerOffsetWidth = this._rootNodesContainerRef.current?.offsetWidth || 0;
 
+		// Scale down to fit if the tree is bigger than the view, but never scale up past 100%.
+		const scale = rootNodesContainerOffsetWidth && rootNodesContainerOffsetHeight
+			? Math.min(1, Math.max(MIN_SCALE, Math.min(
+				(canvasWrapperOffsetWidth - 80) / rootNodesContainerOffsetWidth,
+				(canvasWrapperOffsetHeight - 80) / rootNodesContainerOffsetHeight
+			)))
+			: 1;
+
 		this.setState({ 
-			translateY: (canvasWrapperOffsetHeight / 2) - (rootNodesContainerOffsetHeight / 2),
-			translateX: (canvasWrapperOffsetWidth / 2) - (rootNodesContainerOffsetWidth / 2),
-			scale: 1
+			translateY: (canvasWrapperOffsetHeight / 2) - ((rootNodesContainerOffsetHeight * scale) / 2),
+			translateX: (canvasWrapperOffsetWidth / 2) - ((rootNodesContainerOffsetWidth * scale) / 2),
+			scale
 		})
 	} 
 

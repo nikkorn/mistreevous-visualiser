@@ -1,36 +1,16 @@
-.definition-tab {
+.definition-tab-toolbar {
     display: flex;
-    flex-direction: column;
-}
-
-.definition-tab-header {
-    display: flex;
+    flex: 0 0 auto;
     flex-direction: row;
     align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--border);
 }
 
-.definition-tab-header-chip-container {
+.definition-tab-toolbar-chips {
     display: flex;
     align-items: center;
-    height: 18px;
+    gap: 6px;
     margin-left: auto;
-    margin-right: 6px;
-}
-
-.definition-tab-header-chip-container > * {
-    height: 100%;
-    margin: 0px 3px;
-    padding: 0px 3px !important; 
-}
-
-.definition-tab-ace-editor {
-    flex-grow: 1;
-}
-
-.sidebar-tab-alert {
-    border-radius: 0px !important;
-}
-
-.examples-menu {
-    margin-left: 5px;
 }

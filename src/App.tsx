@@ -8,25 +8,61 @@ import 'react-toastify/dist/ReactToastify.css';
 import GithubIcon from "mdi-material-ui/Github";
 import mistreevousIcon from './icons/mistreevous-logo.png';  
 
-import Box from '@mui/material/Box';
+import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
+import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
+import ViewSidebarOutlined from '@mui/icons-material/ViewSidebarOutlined';
 import IconButton from '@mui/material/IconButton';
-import Grid from '@mui/material/Grid';
-import Card from '@mui/material/Card';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 
 import { CanvasElements, MainPanel } from './MainPanel';
 import { AgentTab } from './AgentTab';
 import { DefinitionTab } from './DefinitionTab';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Example, Examples } from './Examples';
+import { ThemeMode } from './theme';
 
 export enum SidebarTab { Definition = 0, Board = 1 };
 
 export enum DefinitionType { None = 0, MDSL = 1, JSON = 2 };
 
 /**
+ * The App component props.
+ */
+export type AppProps = {
+	themeMode: ThemeMode;
+	onToggleThemeMode(): void;
+};
+
+const SIDEBAR_WIDTH_STORAGE_KEY = 'mistreevous-visualiser-sidebar-width';
+const MIN_SIDEBAR_WIDTH = 280;
+const DEFAULT_SIDEBAR_WIDTH = 440;
+
+/**
+ * Gets the sidebar width that the user last chose, if any.
+ */
+function getInitialSidebarWidth(): number {
+	try {
+		const saved = parseInt(window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY) ?? "", 10);
+
+		if (!isNaN(saved)) {
+			return Math.max(MIN_SIDEBAR_WIDTH, saved);
+		}
+	} catch {
+		// Storage can be unavailable, in which case we use the default width.
+	}
+
+	return DEFAULT_SIDEBAR_WIDTH;
+}
+
+/**
  * The App component state.
  */
 export type AppState = {
+	sidebarWidth: number;
+	isSidebarCollapsed: boolean;
 	layoutId: string | null;
 	activeSidebarTab: SidebarTab;
 	definition: string;
@@ -42,16 +78,18 @@ export type AppState = {
 /**
  * The App component.
  */
-export class App extends React.Component<{}, AppState> {
+export class App extends React.Component<AppProps, AppState> {
 	/**
 	 * Creates the App element.
 	 * @param props The control properties.
 	 */
-	public constructor(props: any) {
+	public constructor(props: AppProps) {
 		super(props);
 
 		// Set the initial state for the component.
 		this.state = {
+			sidebarWidth: getInitialSidebarWidth(),
+			isSidebarCollapsed: false,
 			layoutId: null,
 			activeSidebarTab: SidebarTab.Definition,
 			definition: "",
@@ -75,54 +113,99 @@ export class App extends React.Component<{}, AppState> {
 	 */
 	public render(): React.ReactNode {
 		const isSidebarReadOnly = !!this.state.behaviourTreePlayInterval;
+		const { themeMode, onToggleThemeMode } = this.props;
+		const { activeSidebarTab, isSidebarCollapsed, sidebarWidth } = this.state;
 
 		return (
-			<Box className="app-box">
-				<Grid container sx={{ flexGrow: 1 }}>
-					<Grid container item className={`sidebar ${isSidebarReadOnly ? "read-only" : ""}`} xs={12} sm={4} xl={3} direction="column">
-						<Grid item container className="sidebar-header" alignContent={"flex-end"}>
-							<img className="mistreevous-icon" src={mistreevousIcon} alt="Mistreevous" />
-							<IconButton className="github-icon" aria-label="Mistreevous on GitHub" size="large" edge="end" color="inherit" href="https://github.com/nikkorn/mistreevous">
-								<GithubIcon />
-							</IconButton>
-						</Grid>
-						<Card style={{ margin: "6px", flexGrow: 1 }} elevation={3}>
+			<div className="app-layout">
+				<aside className={`sidebar ${isSidebarReadOnly ? "read-only" : ""} ${isSidebarCollapsed ? "collapsed" : ""}`} style={{ ["--sidebar-width" as any]: `${sidebarWidth}px` }}>
+					<div className="sidebar-header">
+						<img className="mistreevous-icon" src={mistreevousIcon} alt="Mistreevous" />
+						<div>
+							<Typography className="sidebar-header-title" variant="subtitle1">Mistreevous</Typography>
+							<Typography className="sidebar-header-subtitle" variant="caption" component="div">Behaviour tree visualiser</Typography>
+						</div>
+						<div className="sidebar-header-actions">
+							<Tooltip title={themeMode === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
+								<IconButton size="small" aria-label="Toggle theme" onClick={onToggleThemeMode}>
+									{themeMode === "dark" ? <LightModeOutlined fontSize="small" /> : <DarkModeOutlined fontSize="small" />}
+								</IconButton>
+							</Tooltip>
+							<Tooltip title="Mistreevous on GitHub">
+								<IconButton size="small" aria-label="Mistreevous on GitHub" href="https://github.com/nikkorn/mistreevous" target="_blank" rel="noopener noreferrer">
+									<GithubIcon fontSize="small" />
+								</IconButton>
+							</Tooltip>
+							<Tooltip title="Hide sidebar">
+								<IconButton size="small" aria-label="Hide sidebar" onClick={() => this.setState({ isSidebarCollapsed: true })}>
+									<ViewSidebarOutlined fontSize="small" />
+								</IconButton>
+							</Tooltip>
+						</div>
+					</div>
+					<Tabs
+						className="sidebar-tabs"
+						value={activeSidebarTab}
+						variant="fullWidth"
+						onChange={(_event, value: SidebarTab) => this.setState({ activeSidebarTab: value })}>
+						<Tab label="Definition" value={SidebarTab.Definition} />
+						<Tab label="Agent" value={SidebarTab.Board} />
+					</Tabs>
+					<div className="sidebar-tab-body">
+						{activeSidebarTab === SidebarTab.Definition ? (
 							<DefinitionTab 
 								definition={this.state.definition} 
 								definitionType={this.state.definitionType}
 								onChange={this._onDefinitionChange} 
 								errorMessage={this.state.behaviourTreeExceptionMessage}
-								readOnly={!!this.state.behaviourTreePlayInterval}
+								readOnly={isSidebarReadOnly}
 								onExampleSelected={this._onExampleSelected}
 								onConvertButtonPress={this._convertDefinitonToJson}
+								themeMode={themeMode}
 							/>
-						</Card>
-						<Card style={{ margin: "6px", flexGrow: 1 }} elevation={3}>
+						) : (
 							<AgentTab 
 								value={this.state.agent} 
 								onChange={this._onAgentChange}
 								errorMessage={this.state.agentExceptionMessage}
-								readOnly={!!this.state.behaviourTreePlayInterval}
+								readOnly={isSidebarReadOnly}
+								themeMode={themeMode}
 							/>
-						</Card>
-					</Grid>
-					<Grid item xs={12} sm={8} xl={9} >
-						<ErrorBoundary resetKey={this.state.definition}>
-							<MainPanel
-								layoutId={this.state.layoutId}
-								elements={this.state.canvasElements}
-								showPlayButton={!!this.state.behaviourTree && !this.state.behaviourTreePlayInterval}
-								showReplayButton={!!this.state.behaviourTreePlayInterval}
-								showStopButton={!!this.state.behaviourTreePlayInterval}
-								onPlayButtonClick={() => this._onPlayButtonPressed()}
-								onReplayButtonClick={() => this._onPlayButtonPressed()}
-								onStopButtonClick={() => this._onStopButtonPressed()}
-							/>
-						</ErrorBoundary>
-						<ToastContainer />
-					</Grid>
-				</Grid>
-			</Box>
+						)}
+					</div>
+				</aside>
+				{!isSidebarCollapsed && (
+					<div
+						className="sidebar-resizer"
+						role="separator"
+						aria-orientation="vertical"
+						aria-label="Resize sidebar"
+						onMouseDown={this._onSidebarResizeStart}
+					/>
+				)}
+				<main className="main-area">
+					<ErrorBoundary resetKey={this.state.definition}>
+						<MainPanel
+							layoutId={this.state.layoutId}
+							elements={this.state.canvasElements}
+							showPlayButton={!!this.state.behaviourTree && !this.state.behaviourTreePlayInterval}
+							showReplayButton={!!this.state.behaviourTreePlayInterval}
+							showStopButton={!!this.state.behaviourTreePlayInterval}
+							onPlayButtonClick={() => this._onPlayButtonPressed()}
+							onReplayButtonClick={() => this._onPlayButtonPressed()}
+							onStopButtonClick={() => this._onStopButtonPressed()}
+						/>
+					</ErrorBoundary>
+					{isSidebarCollapsed && (
+						<Tooltip title="Show sidebar">
+							<IconButton className="sidebar-expand-button" size="small" aria-label="Show sidebar" onClick={() => this.setState({ isSidebarCollapsed: false })}>
+								<ViewSidebarOutlined fontSize="small" />
+							</IconButton>
+						</Tooltip>
+					)}
+					<ToastContainer theme={themeMode} position="bottom-right" />
+				</main>
+			</div>
 		);
 	}
 
@@ -140,6 +223,37 @@ export class App extends React.Component<{}, AppState> {
 			}
 		}
 	}
+
+	/**
+	 * Starts a sidebar resize drag.
+	 */
+	private _onSidebarResizeStart = (event: React.MouseEvent): void => {
+		event.preventDefault();
+
+		document.body.classList.add("is-resizing-sidebar");
+
+		const onMouseMove = (moveEvent: MouseEvent) => {
+			// Keep at least some room for the canvas.
+			const maxWidth = Math.max(MIN_SIDEBAR_WIDTH, window.innerWidth - 320);
+
+			this.setState({ sidebarWidth: Math.min(maxWidth, Math.max(MIN_SIDEBAR_WIDTH, moveEvent.clientX)) });
+		};
+
+		const onMouseUp = () => {
+			document.body.classList.remove("is-resizing-sidebar");
+			window.removeEventListener("mousemove", onMouseMove);
+			window.removeEventListener("mouseup", onMouseUp);
+
+			try {
+				window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(this.state.sidebarWidth));
+			} catch {
+				// Not being able to remember the width isn't a problem worth reporting.
+			}
+		};
+
+		window.addEventListener("mousemove", onMouseMove);
+		window.addEventListener("mouseup", onMouseUp);
+	};
 
 	/**
 	 * Runs before the component is unmounted.

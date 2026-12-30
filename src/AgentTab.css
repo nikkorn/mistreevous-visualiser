@@ -1,8 +1,8 @@
-.agent-tab {
-    display: flex;
-    flex-direction: column;
-}
-
-.agent-tab-ace-editor {
-    flex-grow: 1;
+.sidebar-tab-alert {
+    flex: 0 0 auto;
+    border-radius: 0px !important;
+    max-height: 30%;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
 }

@@ -2,10 +2,11 @@ import AceEditor from "react-ace";
 
 import "ace-builds/src-noconflict/mode-javascript";
 import "ace-builds/src-noconflict/theme-sqlserver";
+import "ace-builds/src-noconflict/theme-tomorrow_night";
 
 import Alert from "@mui/material/Alert/Alert";
-import Typography from "@mui/material/Typography/Typography";
-import Divider from "@mui/material/Divider";
+
+import { ThemeMode } from "./theme";
 
 import './AgentTab.css';
 
@@ -15,32 +16,33 @@ export type AgentTabProps = {
 
     onChange(value: string): void
 
-    /** The definition error message. */
+    /** The agent error message. */
     errorMessage?: string;
 
     readOnly: boolean;
+
+    themeMode: ThemeMode;
 }
 
 /**
  * The AgentTab component.
  */
- export const AgentTab: React.FunctionComponent<AgentTabProps> = ({ value, onChange, errorMessage, readOnly }) => {
+ export const AgentTab: React.FunctionComponent<AgentTabProps> = ({ value, onChange, errorMessage, readOnly, themeMode }) => {
     return (
         <div className="sidebar-tab agent-tab">
-            <Typography className="sidebar-tab-title" variant="overline">Agent</Typography>
-            <Divider/>
             <AceEditor
-                className="agent-tab-ace-editor"
+                className="sidebar-tab-editor"
                 value={value}
                 onChange={onChange}
                 readOnly={readOnly}
-				width="100%"
-                height="inherit"
-				mode="javascript"
-                theme="sqlserver"
-                setOptions={{ useWorker: false }}
-			/>
-            {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+                width="100%"
+                height="100%"
+                fontSize={13}
+                mode="javascript"
+                theme={themeMode === "dark" ? "tomorrow_night" : "sqlserver"}
+                setOptions={{ useWorker: false, showPrintMargin: false }}
+            />
+            {errorMessage && <Alert className="sidebar-tab-alert" severity="error">{errorMessage}</Alert>}
         </div>
     );
   }

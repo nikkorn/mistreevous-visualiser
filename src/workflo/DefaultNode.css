@@ -1,24 +1,46 @@
 .workflow-canvas-default-node {
+    --state-color: var(--node-border);
+
+    position: relative;
     display: inline-block;
-    padding: 4px;
-    border: #868686 1px solid;
-    border-radius: 5px;
-    background-color: white;
+    padding: 6px 12px 6px 6px;
+    border: 1px solid var(--node-border);
+    border-radius: 10px;
+    background-color: var(--node-bg);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
     white-space: nowrap;
+    transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
 
 .workflow-canvas-default-node.running {
-    border: #0388fc 1px solid;
+    --state-color: var(--state-running);
+    border-color: var(--state-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-color) 25%, transparent), var(--shadow-sm);
+    animation: node-pulse 1.6s ease-in-out infinite;
 }
 
 .workflow-canvas-default-node.succeeded {
-    border: #02c93e 1px solid;
-    background-color: #d1ffde;
+    --state-color: var(--state-succeeded);
+    border-color: var(--state-color);
+    background-color: var(--node-succeeded-bg);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-color) 18%, transparent), var(--shadow-sm);
 }
 
 .workflow-canvas-default-node.failed {
-    border: #e63b02 1px solid;
-    background-color: #ffe5e5;
+    --state-color: var(--state-failed);
+    border-color: var(--state-color);
+    background-color: var(--node-failed-bg);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-color) 18%, transparent), var(--shadow-sm);
+}
+
+@keyframes node-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--state-color) 20%, transparent), var(--shadow-sm);
+    }
+    50% {
+        box-shadow: 0 0 0 6px color-mix(in srgb, var(--state-color) 28%, transparent), var(--shadow-sm);
+    }
 }
 
 .workflow-canvas-default-node > p {
@@ -28,6 +50,7 @@
 .default-node-main-container {
     display: flex;
     flex-direction: row;
+    align-items: flex-start;
 }
 
 .default-node-info-container {
@@ -38,122 +61,74 @@
 .default-node-signature-container {
     display: flex;
     flex-direction: row;
+    align-items: center;
+    /* Same height as the icon chip, so the caption and arguments are centred on it. */
+    min-height: 34px;
 }
 
-.default-node-icon.action {
-    background-color: #3772ff;
-}
-
-.default-node-icon.condition {
-    background-color: #eac435;
-}
-
-.default-node-icon.selector {
-    background-color: #54478c;
-}
-
-.default-node-icon.sequence {
-    background-color: #e40066;
-}
-
-.default-node-icon.parallel {
-    background-color: #0db39e;
-}
-
-.default-node-icon.race {
-    background-color: #16db93;
-}
-
-.default-node-icon.all {
-    background-color: #16db93;
-}
-
-.default-node-icon.repeat {
-    background-color: #6c91bf;
-}
-
-.default-node-icon.retry {
-    background-color: #a14ebf;
-}
-
-.default-node-icon.while {
-    background-color: #f1c453;
-}
-
-.default-node-icon.root {
-    background-color: rgb(99, 98, 104);
-}
-
-.default-node-icon.flip {
-    background-color: #f29e4c;
-}
-
-.default-node-icon.succeed {
-    background-color: rgb(0, 190, 32);
-}
-
-.default-node-icon.fail {
-    background-color: rgb(226, 64, 36);
-}
-
-.default-node-icon.lotto {
-    background-color: #83e377;
-}
-
-.default-node-icon.wait {
-    background-color: #826aed;
-}
-
-.default-node-caption {
-    margin: 0px 5px 0px 8px;
-    line-height: 26px;
+.default-node-icon-container {
+    flex: 0 0 auto;
 }
 
 .default-node-icon {
     display: block;
+    box-sizing: border-box;
+    width: 34px;
+    height: 34px;
+    padding: 7px;
+    border-radius: 9px;
     background-color: #4a4a4a;
-    width: 20px;
-    height: 20px;
-    padding: 3px;
-    border-radius: 5px;
+    /* A light top highlight and a darker edge give the chip some depth so it stands out from the card. */
+    background-image: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0));
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.25);
+    object-fit: contain;
 }
 
-.default-node-argument {
-    margin: 0px 2px 0px 2px;
-    padding: 0px 6px;
-    line-height: 26px;
-    background-color: #eeeeee;
-    border-radius: 4px;
-    font-size: 0.8rem;
+.default-node-icon.action { background-color: #3772ff; }
+.default-node-icon.condition { background-color: #d9a914; }
+.default-node-icon.selector { background-color: #6a5bb5; }
+.default-node-icon.sequence { background-color: #e40066; }
+.default-node-icon.parallel { background-color: #0db39e; }
+.default-node-icon.race { background-color: #12b57c; }
+.default-node-icon.all { background-color: #12b57c; }
+.default-node-icon.repeat { background-color: #5b83b8; }
+.default-node-icon.retry { background-color: #a14ebf; }
+.default-node-icon.while { background-color: #d9a914; }
+.default-node-icon.root { background-color: #636268; }
+.default-node-icon.flip { background-color: #ea8a2f; }
+.default-node-icon.succeed { background-color: #00a826; }
+.default-node-icon.fail { background-color: #d93a1d; }
+.default-node-icon.lotto { background-color: #5cb84f; }
+.default-node-icon.wait { background-color: #826aed; }
+
+.default-node-caption {
+    margin: 0px 6px 0px 10px;
+    line-height: 1.2;
+    font-size: 0.9rem;
     font-weight: 600;
 }
 
-.default-node-argument.string {
-    color: #d80085;
+.default-node-argument {
+    margin: 0px 2px;
+    padding: 2px 7px;
+    line-height: 1.3;
+    background-color: var(--pill-bg);
+    border-radius: 6px;
+    font-family: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
 }
 
-.default-node-argument.number {
-    color: #29c29c;
-}
-
-.default-node-argument.boolean {
-    color: #902fff;
-}
-
-.default-node-argument.null {
-    color: #517075;
-}
-
-.default-node-argument.agent-property-reference {
-    color: #009fc7;
-}
-
-.default-node-argument.unknown {
-    color: #ff4b5a;
-}
+.default-node-argument.string { color: var(--arg-string); }
+.default-node-argument.number { color: var(--arg-number); }
+.default-node-argument.boolean { color: var(--arg-boolean); }
+.default-node-argument.null { color: var(--arg-null); }
+.default-node-argument.agent-property-reference { color: var(--arg-reference); }
+.default-node-argument.unknown { color: var(--arg-unknown); }
 
 .default-node-guard-callback-container {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    margin: 2px 0px 0px 10px;
 }

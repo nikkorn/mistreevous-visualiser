@@ -3,53 +3,148 @@
   src: url(font/Montserrat-Regular.otf);
 }
 
-.app-box {
+.app-layout {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   width: 100vw;
   height: 100vh;
+  overflow: hidden;
+  background-color: var(--bg-app);
 }
 
-.reactflow-wrapper {
-  height: 100%;
+body.is-resizing-sidebar {
+  cursor: col-resize;
+  user-select: none;
 }
 
-.MuiGrid-root.sidebar {
-  display: flex;
-  flex-direction: column;
-  border-right: rgb(200, 200, 200) solid 1px
-}
+/* Sidebar */
 
 .sidebar {
-  background-color: white;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: var(--sidebar-width, 440px);
+  min-width: 0;
+  background-color: var(--bg-surface);
+  overflow: hidden;
 }
 
-.sidebar.read-only {
-  opacity: 0.5;
+.sidebar.collapsed {
+  display: none;
+}
+
+.sidebar-resizer {
+  flex: 0 0 auto;
+  width: 5px;
+  margin: 0 -2px;
+  z-index: 2;
+  cursor: col-resize;
+  background-color: transparent;
+  border-left: 1px solid var(--border);
+  box-sizing: content-box;
+  transition: background-color 0.15s;
+}
+
+.sidebar-resizer:hover,
+body.is-resizing-sidebar .sidebar-resizer {
+  background-color: var(--accent);
 }
 
 .sidebar-header {
-  background-color: white;
-  justify-content: space-between;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--border);
 }
 
-.sidebar-tab {
-  flex-grow: 1;
-  border-bottom: rgb(200, 200, 200) solid 1px;
-  height: 100%
+.sidebar-header-title {
+  font-weight: 700 !important;
+  line-height: 1 !important;
 }
 
-.sidebar-tab-title {
-  padding-left: 10px;
+.sidebar-header-subtitle {
+  color: var(--text-muted);
+  line-height: 1;
+  padding-top: 3px;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 2px;
 }
 
 .mistreevous-icon {
   display: block;
-  width: 36px;
-  height: 36px;
-  margin: 6px;
+  width: 28px;
+  height: 28px;
 }
 
-.github-icon {
-  margin-right: 5px !important;
+.sidebar-tabs {
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-tab-label {
+  padding-right: 8px;
+}
+
+.sidebar-tab-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sidebar-tab {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sidebar-tab-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* While a tree is playing the editors can't be edited, so dim them to show that. */
+.sidebar.read-only .sidebar-tab-editor {
+  opacity: 0.55;
+}
+
+/* Main area */
+
+.main-area {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* On narrow screens the sidebar goes above the canvas. */
+@media (max-width: 700px) {
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    height: 45vh;
+  }
+
+  .sidebar-resizer {
+    display: none;
+  }
+}
+
+.sidebar-expand-button {
+  position: absolute !important;
+  top: 16px;
+  left: 16px;
+  background-color: var(--overlay-bg) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-md);
 }
