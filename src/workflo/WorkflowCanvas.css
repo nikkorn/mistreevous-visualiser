@@ -54,6 +54,8 @@
     align-items: center;
     flex-direction: row;
     margin: 6px 0px;
+    /* The collapse toggle is positioned against this, so that it takes up no room in the layout. */
+    position: relative;
 }
 
 .workflow-canvas-node-connector-svg-wrapper {
@@ -112,4 +114,66 @@
     width: 1px;
     margin: 4px 4px;
     background-color: var(--border);
+}
+
+/* The collapse and expand toggle that sits between a node and its connectors. */
+.workflow-canvas-node-toggle {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border: 1px solid var(--node-border);
+    border-radius: 9px;
+    background-color: var(--node-bg);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+/* Expanded toggles sit on the point where the connectors leave the node, and only show when the node is hovered. */
+.workflow-canvas-node-toggle.expanded {
+    left: 100%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    padding: 0;
+    width: 18px;
+}
+
+/* Collapsed toggles have no connectors to sit on, so they go just beside the node. */
+.workflow-canvas-node-toggle.collapsed {
+    left: calc(100% + 6px);
+    transform: translateY(-50%);
+}
+
+.workflow-canvas-node-parent-container:hover .workflow-canvas-node-toggle.expanded,
+.workflow-canvas-node-toggle.expanded:focus-visible {
+    opacity: 1;
+}
+
+.workflow-canvas-node-toggle:hover,
+.workflow-canvas-node-toggle:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+    outline: none;
+}
+
+/* Something inside a collapsed node is running, so draw attention to it. */
+.workflow-canvas-node-toggle.collapsed.active {
+    color: white;
+    border-color: var(--state-running);
+    background-color: var(--state-running);
+    animation: toggle-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes toggle-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--state-running) 45%, transparent); }
+    50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--state-running) 0%, transparent); }
 }

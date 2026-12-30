@@ -81,6 +81,7 @@ export type MainPanelProps = {
         <div className="main-panel">
             <WorkflowCanvas
                 onInitialise={(instance) => setCanvasInstance(instance)}
+                resetKey={layoutId}
                 nodes={elements.nodes}
                 connectors={elements.edges}
                 nodeComponents={{

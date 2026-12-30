@@ -4,6 +4,7 @@ import Add from '@mui/icons-material/Add';
 import FitScreen from '@mui/icons-material/FitScreen';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 import Remove from '@mui/icons-material/Remove';
+import UnfoldMore from '@mui/icons-material/UnfoldMore';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 
@@ -34,6 +35,9 @@ export type WorkflowCanvasProps = {
 	connectorComponents: { [key: string]: React.ClassType<any, any, any> };
 	onInitialise?(instance: WorkflowCanvasInstance): void;
 	onUpdate?(): void;
+
+	/** When this value changes, all collapsed nodes are expanded again. */
+	resetKey?: string | null;
 }
 
 /**
@@ -46,6 +50,9 @@ export type WorkflowCanvasState = {
 	viewSize: { width: number, height: number };
 	minimapNodes: MinimapNode[];
 	isMinimapVisible: boolean;
+
+	/** The tree positions (e.g. "0.2.1") of the nodes that are collapsed. */
+	collapsedPaths: ReadonlySet<string>;
 }
 
 /**
@@ -85,9 +92,11 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 			scale: 1,
 			viewSize: { width: 0, height: 0 },
 			minimapNodes: [],
-			isMinimapVisible: true
+			isMinimapVisible: true,
+			collapsedPaths: new Set()
         };
 
+		this._onToggleCollapsed = this._onToggleCollapsed.bind(this);
 		this._onWheel = this._onWheel.bind(this);
 		this._onCanvasMouseDown = this._onCanvasMouseDown.bind(this);
 		this._onCanvasMouseMove = this._onCanvasMouseMove.bind(this);
@@ -113,13 +122,16 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 					</svg>
 					<div ref={this._elementsBoxRef} className="workflow-canvas-elements-box" style={{ transformOrigin: "0 0", transform: `translate(${this.state.translateX}px, ${this.state.translateY}px) translateZ(1px) scale(${this.state.scale})` }}>
 						<div ref={this._rootNodesContainerRef} className="workflow-canvas-root-nodes-container">
-							{nestedRootNodes.map((rootNode) =>
+							{nestedRootNodes.map((rootNode, index) =>
 								<NodeContainer
 									key={rootNode.node.id}
 									parentNode={rootNode.node}
 									childNodes={rootNode.children}
 									nodeComponents={this.props.nodeComponents}
 									connectorComponents={this.props.connectorComponents}
+									path={`${index}`}
+									collapsedPaths={this.state.collapsedPaths}
+									onToggleCollapsed={this._onToggleCollapsed}
 								/>
 							)}
 						</div>
@@ -157,6 +169,9 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 					<Tooltip title="Zoom in"><IconButton size="small" aria-label="Zoom in" onClick={() => this._zoomBy(BUTTON_ZOOM_FACTOR)}><Add fontSize="small" /></IconButton></Tooltip>
 					<span className="workflow-canvas-zoom-divider" />
 					<Tooltip title="Fit to screen"><IconButton size="small" aria-label="Fit to screen" onClick={() => this._fit()}><FitScreen fontSize="small" /></IconButton></Tooltip>
+					{this.state.collapsedPaths.size > 0 && (
+						<Tooltip title="Expand all nodes"><IconButton size="small" aria-label="Expand all nodes" onClick={() => this.setState({ collapsedPaths: new Set() })}><UnfoldMore fontSize="small" /></IconButton></Tooltip>
+					)}
 					<Tooltip title={isMinimapVisible ? "Hide overview" : "Show overview"}>
 						<IconButton size="small" aria-label="Toggle overview" color={isMinimapVisible ? "primary" : "default"} onClick={() => this.setState((state) => ({ isMinimapVisible: !state.isMinimapVisible }))}><MapOutlined fontSize="small" /></IconButton>
 					</Tooltip>
@@ -188,9 +203,29 @@ export class WorkflowCanvas extends React.Component<WorkflowCanvasProps, Workflo
 		this._resizeObserver?.disconnect();
 	}
 
-	public componentDidUpdate(): void {
+	public componentDidUpdate(prevProps: WorkflowCanvasProps): void {
+		// Positions in a different tree mean nothing, so expand everything when told the tree has been swapped out.
+		if (prevProps.resetKey !== this.props.resetKey && this.state.collapsedPaths.size > 0) {
+			this.setState({ collapsedPaths: new Set() });
+		}
+
 		this._measureNodes();
 		this.props.onUpdate?.();
+	}
+
+	/**
+	 * Collapses the node at the given tree position if it is expanded, and expands it if it is collapsed.
+	 */
+	private _onToggleCollapsed(path: string): void {
+		this.setState((state) => {
+			const collapsedPaths = new Set(state.collapsedPaths);
+
+			if (!collapsedPaths.delete(path)) {
+				collapsedPaths.add(path);
+			}
+
+			return { collapsedPaths };
+		});
 	}
 
 	/**
